@@ -425,17 +425,23 @@ function scankeep_white(atom state = g_state)
 	return FALSE
 end function
 
-function scan_multicomment(atom state = g_state, multiline_token multi = 0)
+-- Block comments nest, as they do in the interpreter: each /* inside a
+-- comment must be matched by its own */ (ticket 902). ##depth## is the
+-- nesting level already open when resuming a comment from a previous line.
+function scan_multicomment(atom state = g_state, multiline_token multi = 0, integer depth = 1)
 	Token[TTYPE] = T_COMMENT
 	if not multi then
-		Token[TDATA] = "/"
+		-- Look is the '*' of the opening /*
+		Token[TDATA] = "/*"
+		scan_char(state)
 	end if
 	Token[TFORM] = TF_COMMENT_MULTIPLE
-	
+
 	while 1 do
 		if (Look = io:EOF) then
 			last_multi = TF_COMMENT_MULTIPLE
-			return TRUE 
+			last_multi_depth = depth
+			return TRUE
 		end if
 
 		if (Look = '*') and lookahead(1) = '/' then
@@ -443,11 +449,22 @@ function scan_multicomment(atom state = g_state, multiline_token multi = 0)
 
 			scan_char(state) -- skip the */
 			scan_char(state)
-			exit
-		end if
+			depth -= 1
+			if depth = 0 then
+				exit
+			end if
 
-		Token[TDATA] &= Look
-		scan_char(state)
+		elsif (Look = '/') and lookahead(1) = '*' then
+			Token[TDATA] &= "/*"
+
+			scan_char(state) -- skip the /*
+			scan_char(state)
+			depth += 1
+
+		else
+			Token[TDATA] &= Look
+			scan_char(state)
+		end if
 	end while
 
 	return TRUE
@@ -541,6 +558,24 @@ multiline_token last_multi = 0
 
 public function last_multiline_token()
 	return last_multi
+end function
+
+integer last_multi_depth = 0
+
+--**
+--
+-- Returns:
+-- An **integer**, the number of block comments still open at the end of the
+-- last call to ##[[:tokenize_string]]##, or 0 if it did not end inside one.
+--
+-- Comments:
+-- Block comments nest, so when ##[[:last_multiline_token]]## returns
+-- ##TF_COMMENT_MULTIPLE## this tells how many ##*/## are still needed to close
+-- it. Pass it as the ##multi_depth## parameter of ##[[:tokenize_string]]##
+-- when tokenizing the following line.
+
+public function last_multiline_depth()
+	return last_multi_depth
 end function
 
 function raw_string( sequence delimiter, atom state, multiline_token multi = 0 )
@@ -1147,17 +1182,21 @@ end procedure
 -- # ##state## (default g_state) the tokenizer returned by ##[[:new]]##
 -- # ##stop_on_error## (default TRUE)
 -- # ##multi## one of 0, TF_COMMENT_MULTIPLE, TF_STRING_BACKTICK, TF_STRING_TRIPLE
+-- # ##multi_depth## (default 1) when ##multi## is ##TF_COMMENT_MULTIPLE##, the
+--   number of nested block comments open at the start of ##code##, as returned
+--   by ##[[:last_multiline_depth]]##
 --
 -- Returns:
 -- Sequence of tokens
 
-public function tokenize_string(sequence code, atom state = g_state, integer stop_on_error = TRUE, multiline_token multi = 0)
+public function tokenize_string(sequence code, atom state = g_state, integer stop_on_error = TRUE, multiline_token multi = 0, integer multi_depth = 1)
 	sequence tokens
 	report_and_stop_on_error = stop_on_error
 	ERR = FALSE
 	ERR_LNUM = 0
 	ERR_LPOS = 0
 	last_multi = 0
+	last_multi_depth = 0
 	
 	tokens = {}
 
@@ -1185,7 +1224,10 @@ public function tokenize_string(sequence code, atom state = g_state, integer sto
 				raw_string( `"""`, state, multi )
 			case TF_COMMENT_MULTIPLE then
 				scan_char( state )
-				scan_multicomment( state, multi )
+				if multi_depth < 1 then
+					multi_depth = 1
+				end if
+				scan_multicomment( state, multi, multi_depth )
 			case else
 				-- error?
 		end switch
