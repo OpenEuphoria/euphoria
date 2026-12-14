@@ -34,5 +34,6 @@ id = routine_id("crash")
 test_equal( "forward, computed routine id included", id, fwd_id )
 
 include routine_id.e
+include rid_939.e
 
 test_report()
