@@ -68,7 +68,7 @@ fname = "readme"
 fext = "txt"
 
 test_equal("pathinfo() fully qualified path", 
-	{ pname, fname & '.' & fext, fname, fext, driveid },
+	{ entire_driveid & pname, fname & '.' & fext, fname, fext, driveid },
     pathinfo(fullname))
 
 test_equal("pathinfo() no extension", {pname, fname, fname, "", ""},
@@ -76,8 +76,20 @@ test_equal("pathinfo() no extension", {pname, fname, fname, "", ""},
 test_equal("pathinfo() no dir", {"", fname & '.' & fext, fname, fext, ""}, pathinfo(fname & "." & fext))
 test_equal("pathinfo() no dir, no extension", {"", fname, fname, "", ""}, pathinfo("readme"))
 
-test_equal("dirname() full path", pname, dirname(fullname))
+test_equal("dirname() full path", entire_driveid & pname, dirname(fullname))
 test_equal("dirname() filename only", "", dirname(fname & "." & fext))
+
+ifdef WINDOWS then
+	-- ticket 870: the drive id must stay part of the directory name
+	test_equal("pathinfo() keeps drive in dir #870",
+		{ "C:\\euphoria\\docs", "readme.txt", "readme", "txt", "C" },
+		pathinfo("C:\\euphoria\\docs\\readme.txt"))
+	test_equal("dirname() keeps drive #870", "C:\\euphoria\\docs",
+		dirname("C:\\euphoria\\docs\\readme.txt"))
+	test_equal("pathinfo() file in drive root #870",
+		{ "C:", "readme.txt", "readme", "txt", "C" },
+		pathinfo("C:\\readme.txt"))
+end ifdef
 
 test_equal("filename() full path", fname & "." & fext, filename(fullname))
 test_equal("filename() filename only", fname & "." & fext, filename(fname & "." & fext))

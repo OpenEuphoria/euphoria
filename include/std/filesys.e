@@ -1153,7 +1153,7 @@ public enum
 --
 -- Returns:
 -- 		A **sequence**, of length five. Each of these elements is a string:
--- 		* The path name. For //Windows// this excludes the drive id.
+-- 		* The path name. For //Windows// this includes the drive id, if any.
 --		* The full unqualified file name
 --		* the file name, without extension
 --		* the file extension
@@ -1216,10 +1216,11 @@ public function pathinfo(sequence path, integer std_slash = 0)
 		dir_name = path[1..slash-1]
 		
 		ifdef not UNIX then
+			-- The drive id is also reported separately, but it stays part
+			-- of dir_name so that the directory remains usable (ticket 870).
 			ch = eu:find(':', dir_name)
 			if ch != 0 then
 				drive_id = dir_name[1..ch-1]
-				dir_name = dir_name[ch+1..$]
 			end if
 		end ifdef
 	end if
