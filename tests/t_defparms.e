@@ -118,5 +118,10 @@ procedure test_563()
 end procedure
 test_563()
 
+-- ticket 977: the defaults call routines that are public in defparam2.e,
+-- which this file does not include, with constants local to defparam1.e
+test_equal( "default calls a routine from another file with constant arguments #977",
+			{ 2, 3 }, defparams_977() )
+
 test_report()
 

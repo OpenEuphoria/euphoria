@@ -1048,6 +1048,10 @@ procedure Forward_call(token tok, integer opcode = PROC_FORWARD )
 	integer args = 0
 	symtab_index proc = tok[T_SYM]
 	integer tok_id = tok[T_ID]
+	-- When recording a default argument, the routine's name is the last
+	-- identifier recorded so far. Remember it now, because its arguments
+	-- may record more names before the forward reference is created.
+	integer recorded_name = length( Recorded_sym )
 	remove_symbol( proc )
 	short_circuit -= 1
 	while 1 do
@@ -1088,7 +1092,9 @@ procedure Forward_call(token tok, integer opcode = PROC_FORWARD )
 	else
 		set_qualified_fwd( -1 )
 	end if
+	forward_call_recorded_name = recorded_name
 	emit_op( opcode )
+	forward_call_recorded_name = 0
 	if not TRANSLATE then
 		if OpTrace then
 			emit_op(UPDATE_GLOBALS)
