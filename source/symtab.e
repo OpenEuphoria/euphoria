@@ -545,36 +545,57 @@ export procedure add_ref(token tok)
 end procedure
 
 integer just_mark_everything_from = 0
+
+-- Files that call routine_id() with a name that is only known at run time.
+-- Every symbol visible from one of them is a possible target (ticket 939).
+sequence dynamic_rid_files = {}
+
+function visible_from( symtab_index p, integer from_file )
+	integer sym_file = SymTab[p][S_FILE_NO]
+	if sym_file = from_file or map:has( recheck_routines, sym_file ) then
+		return 1
+	end if
+	switch SymTab[p][S_SCOPE] do
+		case SC_PUBLIC then
+			return and_bits( DIRECT_OR_PUBLIC_INCLUDE, include_matrix[from_file][sym_file] ) != 0
+		case SC_EXPORT then
+			return and_bits( DIRECT_INCLUDE, include_matrix[from_file][sym_file] ) != 0
+		case SC_GLOBAL then
+			return 1
+	end switch
+	return 0
+end function
+
 procedure mark_all( integer attribute )
-	-- mark all visible routines parsed so far
+	-- mark the symbols parsed since the last call that are visible from any
+	-- file with a dynamic routine_id() call. This runs again at the end of
+	-- parsing, when current_file_no is no longer the file that made the call.
 	if just_mark_everything_from then
 		symtab_pointer p = SymTab[just_mark_everything_from][S_NEXT]
 		while p != 0 do
-			integer sym_file = SymTab[p][S_FILE_NO]
 			just_mark_everything_from = p
-			if sym_file = current_file_no or map:has( recheck_routines, sym_file ) then
-				SymTab[p][attribute] += 1
-			else
-				integer scope = SymTab[p][S_SCOPE]
-				switch scope with fallthru do
-					case SC_PUBLIC then
-						if and_bits( DIRECT_OR_PUBLIC_INCLUDE, include_matrix[current_file_no][sym_file] ) then
-							SymTab[p][attribute] += 1
-						end if
-						break
-					case SC_EXPORT then
-						if not and_bits( DIRECT_INCLUDE, include_matrix[current_file_no][sym_file] ) then
-							break
-						end if
-						-- fallthrough
-					case SC_GLOBAL then
-						SymTab[p][attribute] += 1
-						
-				end switch
-			end if
+			for i = 1 to length( dynamic_rid_files ) do
+				if visible_from( p, dynamic_rid_files[i] ) then
+					SymTab[p][attribute] += 1
+					exit
+				end if
+			end for
 			p = SymTab[p][S_NEXT]
 		end while
 	end if
+end procedure
+
+procedure mark_earlier( integer from_file, integer attribute )
+	-- mark_all() has already passed the symbols up to just_mark_everything_from,
+	-- checking them only against the files known then, so check them again
+	-- for a file that has just made its first dynamic routine_id() call.
+	symtab_pointer p = TopLevelSub
+	while p != just_mark_everything_from do
+		p = SymTab[p][S_NEXT]
+		if not SymTab[p][attribute] and visible_from( p, from_file ) then
+			SymTab[p][attribute] += 1
+		end if
+	end while
 end procedure
 
 map recheck_routines = map:new()
@@ -695,6 +716,10 @@ export function MarkTargets(symtab_index s, integer attribute)
 	else
 		if not just_mark_everything_from then
 			just_mark_everything_from = TopLevelSub
+		end if
+		if not find( current_file_no, dynamic_rid_files ) then
+			dynamic_rid_files &= current_file_no
+			mark_earlier( current_file_no, attribute )
 		end if
 		mark_all( attribute )
 		return 1
