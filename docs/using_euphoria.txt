@@ -201,9 +201,8 @@ at the beginning of any Euphoria source file.
 
 ==== Run the Tutorial Programs
 
-Run some of the tutorial programs in ##euphoria\tutorial##.
-
-(Read ##euphoria\tutorial\tutorial.txt## for more information on the available tutorial files.)
+Run some of the tutorial programs in ##euphoria\tutorial##. Each one starts with a
+comment that says what it shows.
 
 ==== Modify the Demo and Tutorial Programs
 
@@ -213,28 +212,30 @@ First some //simple// modifications (takes less than a minute):
 
 ===== Simple
 
-What if there were 100 C~+~+ ships in **Language Wars** (##demo\langwar\lw.ex##)? What if ##sb.ex## had to move 1000
-balls instead of 125? Change some parameters in ##polygon.ex##. Can you get prettier
-pictures to appear? Add some funny phrases to ##buzz.ex##.
+What if there were 100 C~+~+ ships in **Language Wars** (##demo\langwar\lw.ex##)? Try other
+board sizes in ##queens.ex##. Add some funny phrases to ##buzz.ex##.
 
 ===== Harder
 
 Then, some slightly harder ones (takes a few minutes):
 
-Define a new function of x and y in ##plot3d.ex##.
+Write your own sorting routine in ##allsorts.ex##, add it to the list of sorts it measures,
+and see how it compares. Add a comparison function to ##csort.ex## that sorts the data
+a different way.
 
 ===== Challenging
 
 Then a challenging one (takes an hour or more):
 
 Set up your own customized database by defining the
-fields in ##mydata.ex##.
+fields in ##mydata.ex##. Or make ##animal.ex## save what it learns, so it still knows
+your animals the next time you play.
 
 ===== Major
 
 Then a major project (several days or weeks):
 
-Write a //smarter// 3D TicTacToe algorithm.
+Give the enemy ships in **Language Wars** //smarter// tactics.
 
 ==== Write Your Own
 
