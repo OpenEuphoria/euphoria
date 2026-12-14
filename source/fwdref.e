@@ -61,6 +61,10 @@ export constant FORWARD_DEFAULT_PADDING = 5
 integer shifting_sub = 0
 integer fwdref_count = 0
 
+-- Set by the parser while it creates the forward reference for a routine
+-- call: the index in Recorded of that routine's name, or 0.
+export integer forward_call_recorded_name = 0
+
 ifdef EUDIS then
 	include std/map.e
 	export map refs_by_name = map:new()
@@ -818,7 +822,14 @@ export function new_forward_reference( integer fwd_op, symtab_index sym, integer
 			entry
 				default_sym = sym_next( default_sym )
 			end while
-			set_data( ref, {{ PAM_RECORD, param, length( Recorded_sym ) }} )
+			-- Which recorded token to replace once the name resolves. For a
+			-- call this is the routine's name, which is not the last name
+			-- recorded when its arguments contain names too (ticket 977).
+			integer recorded_name = length( Recorded_sym )
+			if forward_call_recorded_name then
+				recorded_name = forward_call_recorded_name
+			end if
+			set_data( ref, {{ PAM_RECORD, param, recorded_name }} )
 		end if
 	end if
 	fwdref_count += 1
