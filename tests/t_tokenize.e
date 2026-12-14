@@ -83,5 +83,32 @@ string_numbers( 1 )
 { tokens } = tokenize_string( ".1" )
 test_equal( "don't prepend zero to FP numbers", ".1", tokens[1][TDATA] )
 
+-- ticket 902: block comments nest, as they do in the interpreter
+keep_comments( 1 )
+constant nested = "/* one /* two */ still one */"
+{ tokens } = tokenize_string( nested & " x" )
+test_equal( "nested block comment is one token #902", 2, length( tokens ) )
+test_equal( "nested block comment type #902", T_COMMENT, tokens[1][TTYPE] )
+test_equal( "nested block comment text #902", nested, tokens[1][TDATA] )
+test_equal( "token after nested block comment #902", "x", tokens[2][TDATA] )
+
+{ tokens } = tokenize_string( "/* a */ x /* b */" )
+test_equal( "two separate block comments #902", { T_COMMENT, T_IDENTIFIER, T_COMMENT },
+	{ tokens[1][TTYPE], tokens[2][TTYPE], tokens[3][TTYPE] } )
+
+{ tokens } = tokenize_string( "/*/ x */ y" )
+test_equal( "/*/ does not close the comment it opens #902", "/*/ x */", tokens[1][TDATA] )
+
+-- a nested comment left open on one line continues on the next
+{ tokens } = tokenize_string( "/* one /* two" )
+test_equal( "open nested comment: multiline token #902", TF_COMMENT_MULTIPLE, last_multiline_token() )
+test_equal( "open nested comment: depth #902", 2, last_multiline_depth() )
+{ tokens } = tokenize_string( "two */ still one */ x", , , TF_COMMENT_MULTIPLE, 2 )
+test_equal( "resumed nested comment closes at depth 0 #902", "x", tokens[$][TDATA] )
+test_equal( "resumed nested comment: no longer open #902", 0, last_multiline_token() )
+{ tokens } = tokenize_string( "still open */ x", , , TF_COMMENT_MULTIPLE )
+test_equal( "resume without depth closes after one */ #902", "x", tokens[$][TDATA] )
+keep_comments( 0 )
+
 test_report()
 
