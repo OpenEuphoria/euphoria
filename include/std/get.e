@@ -53,7 +53,9 @@ procedure get_ch()
 		end if
 	else
 		ch = getc(input_file)
-		if ch = GET_EOF then
+		-- Count characters read, as for string input, so that
+		-- GET_LONG_ANSWER can report them for files as well.
+		if ch != GET_EOF then
 			string_next += 1
 		end if
 	end if
@@ -407,7 +409,10 @@ function Get2()
 			if e[1] != GET_IGNORE then -- either a number or something illegal was read, so exit: the other goto
 				return e & {string_next-1-offset-(ch!=-1), leading_whitespace}
 			end if          -- else go read next item, starting at top of loop
-			get_ch()
+			-- After a comment, ch is either the line break that ended it
+			-- (string input) or the first character of the next line (file
+			-- input), so skip all white space rather than one character.
+			skip_blanks()
 			if ch=-1 then
 				return {GET_NOTHING, 0, string_next-1-offset-(ch!=-1), leading_whitespace} -- empty sequence
 			end if

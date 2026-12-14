@@ -94,5 +94,28 @@ close(fn)
 
 delete_file( "get.txt" )
 
+-- ticket 652: GET_LONG_ANSWER after comments
+test_equal( "value() long answer, comment then indented value #652",
+	{ GET_SUCCESS, 42, 9, 0 }, value( "-- c\n  42", 1, GET_LONG_ANSWER ) )
+test_equal( "value() long answer, two comments #652",
+	{ GET_SUCCESS, 7, 12, 0 }, value( "-- c\n-- d\n 7", 1, GET_LONG_ANSWER ) )
+test_equal( "value() short answer, comment then indented value #652",
+	{ GET_SUCCESS, 42 }, value( "-- c\n  42", 1, GET_SHORT_ANSWER ) )
+
+fn = open( "get.txt", "w" )
+puts( fn, "-- a comment\n42\n-- another comment\n  {1,2}\n  7" )
+close( fn )
+
+fn = open( "get.txt", "r" )
+test_equal( "get() long answer from file after comment #652",
+	{ GET_SUCCESS, 42, 15, 0 }, get( fn, 0, GET_LONG_ANSWER ) )
+test_equal( "get() long answer from file, comment then indented sequence #652",
+	{ GET_SUCCESS, {1,2}, 26, 0 }, get( fn, 0, GET_LONG_ANSWER ) )
+test_equal( "get() long answer from file reports leading whitespace #652",
+	{ GET_SUCCESS, 7, 3, 2 }, get( fn, 0, GET_LONG_ANSWER ) )
+close( fn )
+
+delete_file( "get.txt" )
+
 test_report()
 
